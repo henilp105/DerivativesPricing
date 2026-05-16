@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.ipynb_checkpoints/
+*.egg-info/
+build/
+dist/
+*.log
+data/raw/*.csv
+data/processed/*.csv
