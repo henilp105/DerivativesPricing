@@ -1,4 +1,7 @@
-"""Download baseline market data from Yahoo Finance and FRED."""
+"""Download baseline market data from Yahoo Finance and FRED.
+
+Downloads historical price data, option chains, and FRED economic indicators.
+"""
 
 from __future__ import annotations
 

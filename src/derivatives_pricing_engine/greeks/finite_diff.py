@@ -1,4 +1,8 @@
-"""Finite-difference Greeks for generic pricing functions."""
+"""Finite-difference Greeks for generic pricing functions.
+
+Computes numerical approximations of Delta, Gamma, Theta, Vega, and Rho
+using central finite differences.
+"""
 
 from __future__ import annotations
 

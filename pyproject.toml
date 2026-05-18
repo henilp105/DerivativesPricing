@@ -17,6 +17,12 @@ dependencies = [
   "arch>=7.0",
 ]
 
+[project.optional-dependencies]
+dev = [
+  "matplotlib>=3.8",
+  "pytest>=8.1",
+]
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 addopts = "-q"

@@ -1,4 +1,8 @@
-"""Data ingestion for Yahoo Finance and FRED."""
+"""Data ingestion for Yahoo Finance and FRED.
+
+Provides utilities for downloading historical price data, option chains,
+and FRED economic indicators.
+"""
 
 from __future__ import annotations
 

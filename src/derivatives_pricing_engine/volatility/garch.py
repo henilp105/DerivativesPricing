@@ -1,4 +1,7 @@
-"""GARCH volatility forecasting utilities."""
+"""GARCH volatility forecasting utilities.
+
+Implements GARCH(1,1) fitting and one-step-ahead volatility forecasting.
+"""
 
 from __future__ import annotations
 

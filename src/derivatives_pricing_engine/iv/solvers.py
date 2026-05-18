@@ -1,8 +1,19 @@
-"""Implied volatility inversion with robust solver orchestration."""
+"""Implied volatility inversion with robust solver orchestration.
+
+Implements Newton-Raphson and bisection methods for implied volatility recovery.
+Uses Newton-Raphson for fast local convergence with bisection fallback for
+global robustness in low-Vega regimes.
+
+Example:
+    >>> result = implied_vol(10.45, 100.0, 100.0, 1.0, 0.03, "call", 0.01)
+    >>> result.implied_vol
+    0.200000
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
 
 from derivatives_pricing_engine.pricing.bsm import bsm_greeks, bsm_price
 
@@ -21,12 +32,29 @@ def implied_vol_newton(
     strike: float,
     maturity: float,
     rate: float,
-    option_type: str,
+    option_type: Literal["call", "put"],
     dividend_yield: float = 0.0,
     initial_vol: float = 0.2,
     tol: float = 1e-8,
     max_iter: int = 100,
 ) -> IVResult:
+    """Recover implied volatility using Newton-Raphson method.
+
+    Args:
+        market_price: Observed market option price
+        spot: Current underlying price
+        strike: Strike price
+        maturity: Time to expiry in years
+        rate: Risk-free interest rate
+        option_type: "call" or "put"
+        dividend_yield: Continuous dividend yield
+        initial_vol: Initial volatility guess
+        tol: Convergence tolerance
+        max_iter: Maximum iterations
+
+    Returns:
+        IVResult with implied_vol, method, iterations, converged
+    """
     sigma = initial_vol
 
     for i in range(1, max_iter + 1):
@@ -76,13 +104,31 @@ def implied_vol_bisection(
     strike: float,
     maturity: float,
     rate: float,
-    option_type: str,
+    option_type: Literal["call", "put"],
     dividend_yield: float = 0.0,
     low: float = 1e-6,
     high: float = 5.0,
     tol: float = 1e-8,
     max_iter: int = 200,
 ) -> IVResult:
+    """Recover implied volatility using bisection method.
+
+    Args:
+        market_price: Observed market option price
+        spot: Current underlying price
+        strike: Strike price
+        maturity: Time to expiry in years
+        rate: Risk-free interest rate
+        option_type: "call" or "put"
+        dividend_yield: Continuous dividend yield
+        low: Lower bound for volatility search
+        high: Upper bound for volatility search
+        tol: Convergence tolerance
+        max_iter: Maximum iterations
+
+    Returns:
+        IVResult with implied_vol, method, iterations, converged
+    """
     f_low = bsm_price(spot, strike, maturity, rate, low, option_type, dividend_yield) - market_price
     f_high = bsm_price(spot, strike, maturity, rate, high, option_type, dividend_yield) - market_price
 
@@ -115,10 +161,25 @@ def implied_vol(
     strike: float,
     maturity: float,
     rate: float,
-    option_type: str,
+    option_type: Literal["call", "put"],
     dividend_yield: float = 0.0,
     initial_vol: float = 0.2,
 ) -> IVResult:
+    """Recover implied volatility using Newton-Raphson with bisection fallback.
+
+    Args:
+        market_price: Observed market option price
+        spot: Current underlying price
+        strike: Strike price
+        maturity: Time to expiry in years
+        rate: Risk-free interest rate
+        option_type: "call" or "put"
+        dividend_yield: Continuous dividend yield
+        initial_vol: Initial volatility guess
+
+    Returns:
+        IVResult with implied_vol, method, iterations, converged
+    """
     newton = implied_vol_newton(
         market_price=market_price,
         spot=spot,

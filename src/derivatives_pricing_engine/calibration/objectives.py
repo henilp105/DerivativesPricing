@@ -1,4 +1,7 @@
-"""Calibration objectives for model-to-market fitting."""
+"""Calibration objectives for model-to-market fitting.
+
+Implements weighted RMSE for model calibration loss functions.
+"""
 
 from __future__ import annotations
 

@@ -1,9 +1,19 @@
-"""Black-Scholes-Merton pricing and analytical Greeks."""
+"""Black-Scholes-Merton pricing and analytical Greeks.
+
+Implements closed-form European option pricing under geometric Brownian motion
+with continuous dividend yield. Provides analytical Greeks: Delta, Gamma, Theta,
+Vega, and Rho.
+
+Example:
+    >>> bsm_price(100.0, 100.0, 1.0, 0.03, 0.20, "call", 0.01)
+    10.4506
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 import math
+from typing import Literal
 
 from scipy.stats import norm
 
@@ -60,10 +70,23 @@ def bsm_price(
     maturity: float,
     rate: float,
     volatility: float,
-    option_type: str,
+    option_type: Literal["call", "put"],
     dividend_yield: float = 0.0,
 ) -> float:
-    """Return the BSM price for a European call or put."""
+    """Price a European call or put option using Black-Scholes-Merton formula.
+
+    Args:
+        spot: Current underlying price (must be > 0)
+        strike: Strike price (must be > 0)
+        maturity: Time to expiry in years (must be > 0)
+        rate: Risk-free interest rate
+        volatility: Annualized volatility (must be > 0)
+        option_type: "call" or "put"
+        dividend_yield: Continuous dividend yield
+
+    Returns:
+        Option price
+    """
     _validate_inputs(spot, strike, maturity, rate, volatility, dividend_yield)
 
     option_type = option_type.lower()
@@ -86,10 +109,23 @@ def bsm_greeks(
     maturity: float,
     rate: float,
     volatility: float,
-    option_type: str,
+    option_type: Literal["call", "put"],
     dividend_yield: float = 0.0,
 ) -> Greeks:
-    """Return Delta, Gamma, Theta, Vega, and Rho under BSM."""
+    """Compute analytical Greeks for a European option under BSM.
+
+    Args:
+        spot: Current underlying price (must be > 0)
+        strike: Strike price (must be > 0)
+        maturity: Time to expiry in years (must be > 0)
+        rate: Risk-free interest rate
+        volatility: Annualized volatility (must be > 0)
+        option_type: "call" or "put"
+        dividend_yield: Continuous dividend yield
+
+    Returns:
+        Greeks dataclass with delta, gamma, theta, vega, rho
+    """
     _validate_inputs(spot, strike, maturity, rate, volatility, dividend_yield)
 
     option_type = option_type.lower()

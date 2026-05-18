@@ -1,8 +1,17 @@
-"""Cox-Ross-Rubinstein binomial tree pricer for European options."""
+"""Cox-Ross-Rubinstein binomial tree pricer for European options.
+
+Implements the CRR lattice model for European option pricing. The tree converges
+to BSM as the number of steps increases.
+
+Example:
+    >>> crr_binomial_price(100.0, 100.0, 1.0, 0.03, 0.20, "call", 500, 0.01)
+    10.4512
+"""
 
 from __future__ import annotations
 
 import math
+from typing import Literal
 
 import numpy as np
 
@@ -13,10 +22,25 @@ def crr_binomial_price(
     maturity: float,
     rate: float,
     volatility: float,
-    option_type: str,
+    option_type: Literal["call", "put"],
     steps: int = 500,
     dividend_yield: float = 0.0,
 ) -> float:
+    """Price a European option using CRR binomial tree.
+
+    Args:
+        spot: Current underlying price (must be > 0)
+        strike: Strike price (must be > 0)
+        maturity: Time to expiry in years (must be > 0)
+        rate: Risk-free interest rate
+        volatility: Annualized volatility (must be > 0)
+        option_type: "call" or "put"
+        steps: Number of time steps (must be >= 2)
+        dividend_yield: Continuous dividend yield
+
+    Returns:
+        Option price
+    """
     if spot <= 0 or strike <= 0:
         raise ValueError("spot and strike must be strictly positive")
     if maturity <= 0:

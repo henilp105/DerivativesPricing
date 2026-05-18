@@ -3,6 +3,7 @@ from derivatives_pricing_engine.pricing import bsm_greeks, bsm_price
 
 
 def test_numerical_greeks_track_analytical_bsm() -> None:
+    """Test numerical Greeks match analytical BSM Greeks within tolerance."""
     s = 100.0
     k = 100.0
     t = 1.0

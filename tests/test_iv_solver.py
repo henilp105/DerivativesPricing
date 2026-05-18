@@ -3,6 +3,7 @@ from derivatives_pricing_engine.pricing import bsm_price
 
 
 def test_implied_vol_recovery() -> None:
+    """Test implied volatility recovery from synthetic BSM prices."""
     s = 100.0
     k = 100.0
     t = 0.5

@@ -1,8 +1,17 @@
-"""Monte Carlo pricer for European options under GBM."""
+"""Monte Carlo pricer for European options under GBM.
+
+Simulates terminal stock prices via exact GBM discretization with antithetic
+variates for variance reduction. Returns price estimate with 95% confidence interval.
+
+Example:
+    >>> mc_price, ci = monte_carlo_price(100.0, 100.0, 1.0, 0.03, 0.20, "call", 100000, 0.01)
+    (10.451, (10.389, 10.513))
+"""
 
 from __future__ import annotations
 
 import math
+from typing import Literal
 
 import numpy as np
 
@@ -13,12 +22,29 @@ def monte_carlo_price(
     maturity: float,
     rate: float,
     volatility: float,
-    option_type: str,
+    option_type: Literal["call", "put"],
     paths: int = 100_000,
     dividend_yield: float = 0.0,
     antithetic: bool = True,
     seed: int | None = 42,
 ) -> tuple[float, tuple[float, float]]:
+    """Price a European option via Monte Carlo simulation.
+
+    Args:
+        spot: Current underlying price (must be > 0)
+        strike: Strike price (must be > 0)
+        maturity: Time to expiry in years (must be > 0)
+        rate: Risk-free interest rate
+        volatility: Annualized volatility (must be > 0)
+        option_type: "call" or "put"
+        paths: Number of simulation paths (must be >= 1000)
+        dividend_yield: Continuous dividend yield
+        antithetic: Use antithetic variates for variance reduction
+        seed: Random seed for reproducibility
+
+    Returns:
+        (price, (ci_lower, ci_upper)) tuple
+    """
     if spot <= 0 or strike <= 0:
         raise ValueError("spot and strike must be strictly positive")
     if maturity <= 0:

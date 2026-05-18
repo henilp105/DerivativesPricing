@@ -1,4 +1,8 @@
-"""Quick demo script for pricing and implied vol recovery."""
+"""Quick demo script for pricing and implied vol recovery.
+
+Demonstrates BSM pricing, binomial tree, Monte Carlo simulation,
+analytical and numerical Greeks, and implied volatility recovery.
+"""
 
 from derivatives_pricing_engine.greeks import finite_difference_greeks
 from derivatives_pricing_engine.iv import implied_vol

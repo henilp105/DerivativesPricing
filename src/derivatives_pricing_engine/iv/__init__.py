@@ -1,3 +1,8 @@
+"""Derivatives pricing engine - Implied Volatility module.
+
+Provides Newton-Raphson and bisection solvers for implied volatility recovery.
+"""
+
 from derivatives_pricing_engine.iv.solvers import (
     IVResult,
     implied_vol,
