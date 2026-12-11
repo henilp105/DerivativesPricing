@@ -1,8 +1,9 @@
+# Core runtime dependencies. Canonical metadata lives in pyproject.toml.
+# Install the full research stack with: pip install -e ".[dev,econometrics]"
 numpy>=1.26
 pandas>=2.2
 scipy>=1.12
 yfinance>=0.2.58
-pandas-datareader>=0.10
-arch>=7.0
 matplotlib>=3.8
 pytest>=8.1
+arch>=7.0

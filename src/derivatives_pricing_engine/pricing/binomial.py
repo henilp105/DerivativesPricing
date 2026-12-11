@@ -1,11 +1,12 @@
-"""Cox-Ross-Rubinstein binomial tree pricer for European options.
+"""Cox-Ross-Rubinstein binomial tree for European and American options.
 
-Implements the CRR lattice model for European option pricing. The tree converges
-to BSM as the number of steps increases.
+The lattice is fully vectorized. American early exercise is applied at every
+backward-induction step. Richardson extrapolation removes the leading O(1/N)
+discretization error.
 
 Example:
     >>> crr_binomial_price(100.0, 100.0, 1.0, 0.03, 0.20, "call", 500, 0.01)
-    10.4512
+    10.451
 """
 
 from __future__ import annotations
@@ -15,32 +16,17 @@ from typing import Literal
 
 import numpy as np
 
+OptionType = Literal["call", "put"]
 
-def crr_binomial_price(
+
+def _validate(
     spot: float,
     strike: float,
     maturity: float,
-    rate: float,
     volatility: float,
-    option_type: Literal["call", "put"],
-    steps: int = 500,
-    dividend_yield: float = 0.0,
-) -> float:
-    """Price a European option using CRR binomial tree.
-
-    Args:
-        spot: Current underlying price (must be > 0)
-        strike: Strike price (must be > 0)
-        maturity: Time to expiry in years (must be > 0)
-        rate: Risk-free interest rate
-        volatility: Annualized volatility (must be > 0)
-        option_type: "call" or "put"
-        steps: Number of time steps (must be >= 2)
-        dividend_yield: Continuous dividend yield
-
-    Returns:
-        Option price
-    """
+    steps: int,
+    option_type: str,
+) -> str:
     if spot <= 0 or strike <= 0:
         raise ValueError("spot and strike must be strictly positive")
     if maturity <= 0:
@@ -49,29 +35,96 @@ def crr_binomial_price(
         raise ValueError("volatility must be strictly positive")
     if steps < 2:
         raise ValueError("steps must be >= 2")
-
-    option_type = option_type.lower()
-    if option_type not in {"call", "put"}:
+    kind = option_type.lower()
+    if kind not in {"call", "put"}:
         raise ValueError("option_type must be 'call' or 'put'")
+    return kind
+
+
+def _payoff(spots: np.ndarray, strike: float, option_type: str) -> np.ndarray:
+    if option_type == "call":
+        return np.maximum(spots - strike, 0.0)
+    return np.maximum(strike - spots, 0.0)
+
+
+def crr_binomial_price(
+    spot: float,
+    strike: float,
+    maturity: float,
+    rate: float,
+    volatility: float,
+    option_type: OptionType,
+    steps: int = 500,
+    dividend_yield: float = 0.0,
+    american: bool = False,
+) -> float:
+    """Price a European or American option on a CRR tree.
+
+    Set ``american=True`` for single-stock US equity options, which can be
+    exercised before expiry. Index options such as SPX are European
+    (``american=False``).
+    """
+    kind = _validate(spot, strike, maturity, volatility, steps, option_type)
 
     dt = maturity / steps
     u = math.exp(volatility * math.sqrt(dt))
     d = 1.0 / u
     growth = math.exp((rate - dividend_yield) * dt)
     p = (growth - d) / (u - d)
-
-    if p <= 0.0 or p >= 1.0:
+    if not 0.0 < p < 1.0:
         raise ValueError("risk-neutral probability out of bounds; increase steps or review inputs")
 
-    terminal_spots = np.array([spot * (u ** j) * (d ** (steps - j)) for j in range(steps + 1)])
-
-    if option_type == "call":
-        values = np.maximum(terminal_spots - strike, 0.0)
-    else:
-        values = np.maximum(strike - terminal_spots, 0.0)
-
+    j = np.arange(steps + 1)
+    values = _payoff(spot * (u**j) * (d ** (steps - j)), strike, kind)
     discount = math.exp(-rate * dt)
-    for _ in range(steps):
-        values = discount * (p * values[1:] + (1.0 - p) * values[:-1])
+    continuation_up = p
+    continuation_down = 1.0 - p
+
+    for step in range(steps - 1, -1, -1):
+        values = discount * (continuation_up * values[1:] + continuation_down * values[:-1])
+        if american:
+            nodes = np.arange(step + 1)
+            exercise = _payoff(spot * (u**nodes) * (d ** (step - nodes)), strike, kind)
+            values = np.maximum(values, exercise)
 
     return float(values[0])
+
+
+def crr_richardson_price(
+    spot: float,
+    strike: float,
+    maturity: float,
+    rate: float,
+    volatility: float,
+    option_type: OptionType,
+    steps: int = 250,
+    dividend_yield: float = 0.0,
+    american: bool = False,
+) -> float:
+    """CRR price with Richardson extrapolation ``2 V(2N) - V(N)``.
+
+    If the tree error is ``a/N + O(1/N^2)``, the combination is ``O(1/N^2)``.
+    """
+    coarse = crr_binomial_price(
+        spot,
+        strike,
+        maturity,
+        rate,
+        volatility,
+        option_type,
+        steps=steps,
+        dividend_yield=dividend_yield,
+        american=american,
+    )
+    fine = crr_binomial_price(
+        spot,
+        strike,
+        maturity,
+        rate,
+        volatility,
+        option_type,
+        steps=2 * steps,
+        dividend_yield=dividend_yield,
+        american=american,
+    )
+    return 2.0 * fine - coarse

@@ -1,22 +1,39 @@
 # Contributing
 
-This project welcomes contributions. Please ensure your changes maintain:
+This project welcomes contributions. Please keep changes:
 
-- Mathematical correctness and numerical stability
-- Type safety and input validation
-- Test coverage for new functionality
-- Clean, documented code following PEP 257
+- Mathematically correct and numerically stable
+- Typed and validated at public boundaries
+- Covered by tests for new pricing, calibration, or data-cleaning behavior
+- Documented with module and public-function docstrings
 
-## Development Setup
+## Development setup
+
+`zsh` treats unquoted square brackets as globs, so quote the extra:
 
 ```bash
-pip install -e .[dev]
+pip install -e ".[dev,econometrics]"
+```
+
+`dev` installs pytest, matplotlib, ruff, and mypy. `econometrics` installs `arch` for GJR-GARCH fitting. Core pricing, implied volatility, SVI/SABR, and chain cleaning do not import `arch` until a GARCH function is called.
+
+## Checks
+
+```bash
+ruff check src tests scripts
+mypy src
 pytest -v
 ```
 
-## Code Style
+Offline research pipeline (no market-data network calls):
 
-- Use type hints for all public functions
-- Include docstrings for all modules and public functions
-- Keep functions focused and single-purpose
-- Add tests for any new pricing models or numerical methods
+```bash
+python scripts/run_quant_research_pipeline.py --ticker SPY --offline
+```
+
+## Code style
+
+- Type hints on public functions
+- Docstrings on modules and public functions
+- Ruff and mypy configuration live in `pyproject.toml`
+- Do not commit `.vscode/`, `.egg-info/`, or generated `reports/`

@@ -1,70 +1,61 @@
 # Derivatives Pricing Engine
 
-A quant-grade Python library for pricing and risk analytics of European equity and index options.
+A research-oriented library for European and American equity options: closed-form prices, trees, Monte Carlo, implied volatility, smile calibration, and delta-hedge attribution on cleaned option chains.
 
 ## Features
 
-- **Black-Scholes-Merton (BSM)**: Closed-form pricing with analytical Greeks (Delta, Gamma, Theta, Vega, Rho)
-- **Cox-Ross-Rubinstein Binomial Tree**: Lattice-based pricing with configurable steps
-- **Monte Carlo Simulation**: GBM paths with antithetic variates and confidence intervals
-- **Implied Volatility Inversion**: Newton-Raphson with bisection fallback for robust recovery
-- **GARCH(1,1) Volatility Forecasting**: Historical volatility modeling and forecasting
-- **Numerical Greeks**: Central finite-difference validation of analytical Greeks
-- **Market Data Ingestion**: Yahoo Finance and FRED data download utilities
+- **Black-Scholes-Merton and Black-76**, vectorized with `scipy.special.ndtr`, including Vanna, Volga, and Charm
+- **CRR binomial tree** with American early exercise and Richardson extrapolation
+- **Monte Carlo** with pair-correct antithetic standard errors, a control variate, arithmetic Asians, and barriers
+- **Implied volatility** with no-arbitrage bounds, a Brenner-Subrahmanyam start, Newton, Brent, and bisection
+- **Chain cleaning** that marks bid-ask midpoints, drops illiquid quotes, and solves Put-Call Parity for \(F_0(T)\) and \(q(T)\)
+- **Gatheral SVI and Hagan SABR**, with Durrleman butterfly and calendar-spread checks
+- **GJR-GARCH(1,1,1)** and Yang-Zhang realized volatility for the volatility risk premium
+- **Daily delta-hedge PnL** split into gamma, theta, carry, transaction costs, and residual
 
 ## Installation
+
+Core pricing:
 
 ```bash
 pip install -e .
 ```
 
-## Quick Start
+Tests, plots, and GARCH fitting. Quote the extras so `zsh` does not treat the brackets as a glob:
+
+```bash
+pip install -e ".[dev,econometrics]"
+```
+
+This environment is developed against conda's `base` interpreter when that environment already has NumPy, SciPy, pandas, yfinance, matplotlib, pytest, and arch.
+
+## Quick start
 
 ```bash
 python scripts/run_demo.py
+python scripts/run_quant_research_pipeline.py --ticker SPY --offline
 ```
 
-## Project Structure
+`--offline` prices a deterministic snapshot and writes `reports/SPY_research_dashboard.png`. Omit `--offline` to download Yahoo Finance history, the Treasury curve (`^IRX`, `^FVX`, `^TNX`, with a FRED CSV fallback), and listed option chains.
+
+## Project structure
 
 ```
-src/
-  derivatives_pricing_engine/
-    pricing/
-      bsm.py              # Black-Scholes-Merton pricing and Greeks
-      binomial.py          # CRR binomial tree pricer
-      monte_carlo.py       # Monte Carlo pricer
-    greeks/
-      finite_diff.py       # Numerical Greeks via finite differences
-    iv/
-      solvers.py           # Implied volatility solvers
-    volatility/
-      garch.py             # GARCH volatility forecasting
-    data/
-      ingest.py            # Market data ingestion
-    calibration/
-      objectives.py        # Calibration objectives
-
-tests/                     # Mathematical and numerical validation
+src/derivatives_pricing_engine/
+  pricing/        BSM, Black-76, CRR, Monte Carlo
+  greeks/         scale-aware finite differences
+  iv/             implied volatility
+  data/           ingestion, cleaning, synthetic snapshot
+  calibration/    SVI, SABR, weighted RMSE
+  volatility/     GJR-GARCH and OHLC realized vol
+  backtest/       delta-hedge attribution
 scripts/
-  run_demo.py              # Executable demonstration
-  download_data.py         # Market data downloader
-docs/
-  technical_report.md      # Detailed methodology and theory
+  run_demo.py
+  run_quant_research_pipeline.py
+  download_data.py
+tests/
+docs/technical_report.md
 ```
-
-## Mathematical Framework
-
-Under the risk-neutral measure, the underlying with continuous dividend yield $q$ follows:
-
-$$\frac{dS_t}{S_t} = (r-q)dt + \sigma dW_t$$
-
-European option prices are computed via:
-
-- **BSM closed-form**: $C = S_0 e^{-qT}N(d_1) - Ke^{-rT}N(d_2)$
-- **Binomial lattice**: CRR model with $N$ time steps converging to BSM
-- **Monte Carlo**: $\hat{V}_0 = e^{-rT}\frac{1}{M}\sum_{i=1}^M \Phi(S_T^{(i)})$
-
-Implied volatility is recovered by solving $V_{\text{BSM}}(\sigma) - V_{\text{mkt}} = 0$ using Newton-Raphson with bisection fallback.
 
 ## Tests
 
@@ -72,18 +63,23 @@ Implied volatility is recovered by solving $V_{\text{BSM}}(\sigma) - V_{\text{mk
 pytest -v
 ```
 
-Test coverage includes put-call parity, volatility monotonicity, binomial-BSM convergence, Monte Carlo confidence intervals, implied volatility recovery, and analytical-numerical Greeks consistency.
+## Mathematical sketch
 
-## Requirements
+Under the pricing measure,
 
-- numpy>=1.26
-- pandas>=2.2
-- scipy>=1.12
-- yfinance>=0.2.58
-- pandas-datareader>=0.10
-- arch>=7.0
-- matplotlib>=3.8
-- pytest>=8.1
+\[
+\frac{dS_t}{S_t} = (r(T) - q(T))\,dt + \sigma\,dW_t
+\]
+
+\(r(T)\) comes from the Treasury curve and \(q(T)\) from liquid near-ATM put-call parity,
+
+\[
+\hat F_0(T) = K + e^{r(T)T}(C-P), \qquad \hat q(T) = r(T) - \frac{1}{T}\ln\frac{\hat F_0(T)}{S_0}.
+\]
+
+Single-stock listed options are American. The tree takes the maximum of continuation and exercise at each node. Antithetic Monte Carlo standard errors use the \(M\) pair averages \(\bar Y_i = (Y_i^+ + Y_i^-)/2\).
+
+Details and the interview walkthrough are in `docs/technical_report.md`.
 
 ## License
 

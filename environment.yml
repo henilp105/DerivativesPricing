@@ -1,4 +1,4 @@
-name: base
+name: derivatives-pricing
 channels:
   - conda-forge
   - defaults
@@ -11,6 +11,5 @@ dependencies:
   - matplotlib>=3.8
   - pip:
       - yfinance>=0.2.58
-      - pandas-datareader>=0.10
       - arch>=7.0
       - pytest>=8.1
